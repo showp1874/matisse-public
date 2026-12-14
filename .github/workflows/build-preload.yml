@@ -36,7 +36,7 @@ jobs:
         working-directory: payload_src/mt87_build
         run: |
           set -e
-          make info CC="$TARGET_CLANG"
+          make info PROJECT=matisse-OS2.0.6.0.ULKCNXM CC="$TARGET_CLANG"
           make PROJECT=matisse-OS2.0.6.0.ULKCNXM CC="$TARGET_CLANG"
       - name: Verify
         working-directory: payload_src/mt87_build
