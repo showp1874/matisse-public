@@ -1,0 +1,67 @@
+name: Build preload.so matisse
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download NDK r29
+        run: |
+          set -e
+          mkdir -p "$HOME/ndk"
+          if [ ! -x "$HOME/ndk/android-ndk-r29/toolchains/llvm/prebuilt/linux-x86_64/bin/clang" ]; then
+            curl -fL --retry 3 -o /tmp/ndk.zip https://dl.google.com/android/repository/android-ndk-r29-linux.zip
+            unzip -q /tmp/ndk.zip -d "$HOME/ndk"
+            rm -f /tmp/ndk.zip
+          fi
+          echo "NDK_DIR=$HOME/ndk" >> "$GITHUB_ENV"
+      - name: Select clang
+        run: |
+          set -e
+          BIN="$NDK_DIR/android-ndk-r29/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          CLANG=$(ls "$BIN"/aarch64-linux-android*-clang 2>/dev/null | sort -V | tail -1)
+          test -x "$CLANG"
+          "$CLANG" --version
+          echo "TARGET_CLANG=$CLANG" >> "$GITHUB_ENV"
+      - name: Build
+        working-directory: payload_src/mt87_build
+        run: |
+          set -e
+          make info CC="$TARGET_CLANG"
+          make PROJECT=matisse-OS2.0.6.0.ULKCNXM CC="$TARGET_CLANG"
+      - name: Verify
+        working-directory: payload_src/mt87_build
+        run: |
+          set -e
+          SO=build/matisse-OS2.0.6.0.ULKCNXM/bin/preload.so
+          test -s "$SO"
+          file "$SO"
+          sha256sum "$SO"
+          strings "$SO" | grep -E 'ksu_go.sh|HOLD engaged'
+          cp "$SO" "$GITHUB_WORKSPACE/preload.so"
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: preload-matisse-OS2.0.6.0.ULKCNXM
+          path: preload.so
+          if-no-files-found: error
+      - name: Publish build-output branch
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan build-output
+          git rm -rf --cached . >/dev/null 2>&1 || true
+          find . -maxdepth 1 -type f ! -name preload.so -delete
+          git add -f preload.so
+          git commit -m "build: preload.so matisse OS2.0.6.0.ULKCNXM"
+          git push -f origin build-output
