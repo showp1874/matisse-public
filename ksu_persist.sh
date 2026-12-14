@@ -13,7 +13,7 @@
 # 用法: `bash ~/ksu_persist.sh`                 — 默认无 KO (仅取 C 落地证据)
 #       `HUNT_ALLOW_KO=1 bash ~/ksu_persist.sh` — 装填 KO (需用户明确授权!!)
 # 序列: 部署(SHA门) → 取证 → 体检(load门15) → R → E5v3 → C → E5R → 回收回传
-# 判据: ksu_done.txt / root_alive.txt / uname -n=glroot / ROOT-SEEN euid=0
+# 判据: ksu_done.txt / root_alive.txt / ROOT-SEEN euid=0
 # v6 修复 (审计详情见 REVIEW_2026-09-07_hunt_audit.md):
 #   1. fire() C 轮 PSELECT_TASK 原追加在 `> ... 2>&1` 之后 → 成为 sleep 的
 #      argv 而非环境变量 → `sleep: invalid time interval` → C 轮 100% 空转
@@ -626,16 +626,14 @@ do_c_stage(){
       [ "$KMOD" -ge 1 ] && { say "KSU 模块已装入 /proc/modules"; break 2; }
       RA=$(rsh "cat ${TMPD}/root_alive.txt 2>/dev/null | head -1" 20 | tr -d '\r')
       [ -n "$RA" ] && { say "C 落地 root_alive=[$RA]"; break 2; }
-      # ── v8.25 修正 (考古): C 落地的**有效判据**是「读主观 cred 或落盘」的四种 ——
+      # ── v8.25 修正 (考古): C 落地的**有效判据**是「读主观 cred 或落盘」的三种 ——
       #   L1 child 日志 ROOT-SEEN euid=0   L2 after setres uid=0
-      #   L3 root_alive.txt 落盘           L4 uname -n = glroot (sethostname 信标)
+      #   L3 root_alive.txt 落盘           (L4 hostname 信标已随 C 源码移除 2026-12-14)
       # 而 `/proc/<pid>/status` 的 Uid 四元组**只读 real_cred**(连 euid 也走 __task_cred)
       # ⇒ 它只能证明 **R 落地**, **不能证明 C**（手机 AI 存档里的撤回声明,
       #   phone_conv_20260910_20260913.md:3422/3467/5265）。故下面把 /proc Uid 只当**辅助**。
       UID0=$(rsh "for p in \$(pgrep -x sleep); do awk '\$1==\"Uid:\" && \$2==0 && \$3==0 {print \"HIT \" FILENAME}' /proc/\$p/status 2>/dev/null; done" 25 | tr -d '\r')
       [ -n "$UID0" ] && say "  (辅助) /proc Uid=0: $UID0 — 注意这只证明 R(real_cred), 不作 C 判据"
-      HN2=$(rsh "uname -n" 20 | tr -d '\r')
-      [ "$HN2" = "glroot" ] && { say "★★ C 落地证据 L4 (sethostname 信标): hostname=glroot"; C_LANDED=1; break 2; }
       # L1/L2: child 日志(stdout= R 轮的 .out) 里的 ROOT-SEEN euid=0 / after setres uid=0 /
       # finit OK —— 这三行**只有** C 换掉主观 cred 之后 child 才会打 ⇒ 是有效 C 判据。
       RS=$(rsh "tail -c 200000 ${TMPD}/$LNAME.out 2>/dev/null | grep -a 'ROOT-SEN\|after setres\|finit_module.*OK' | tail -2" 20 | tr -d '\r')
