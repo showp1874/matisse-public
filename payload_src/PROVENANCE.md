@@ -9,7 +9,7 @@
 | `src/kernelsnitch/*.h` | **KernelSnitch**（KASLR 侧信道研究） | 基本原样使用，作为 futex 侧信道工具 | 上游未标注 → 以上游仓库为准 |
 | `src/preload.c` | 公开的 GhostLock / CVE-2026-43499 系 PoC 思路 | 机型适配、gate/HOLD 相关改动 | 上游未标注 → 以上游仓库为准 |
 | `src/su_daemon.c`、`src/su_blob.S` | 同上（嵌入式 su 守护进程） | 保留并随载荷编译 | 上游未标注 → 以上游仓库为准 |
-| `src/wallpaper_blob.S`、`assets/wallpaper.webp` | 本仓库作者 | 演示用壁纸 | 随仓库（GPL-3.0）|
+| ~~`src/wallpaper_blob.S`、`assets/wallpaper.webp`~~ | 本仓库作者 | 验证用壁纸信标 | **2026-12-14 移除** |
 | `src/main.c` | 上游骨架 + 本仓库作者 | R/E5/C 编排、`mt47` gate 启动 `ksud`、`PSELECT_HOLD`、KO fd 修复、环境旋钮 | GPL-3.0（原创部分）|
 | `src/slide.c`、`src/fops.c`、`src/pipe.c`、`src/root.c`、`src/util.c`、`src/target.h`、`src/targets/*` | 上游骨架 + 本仓库作者 | 机型偏移、几何、毒链生命周期补丁 | GPL-3.0（原创部分）|
 | `Makefile` | 本仓库作者 | 可复现构建（Termux clang / NDK 均可） | GPL-3.0 |
